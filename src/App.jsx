@@ -55,7 +55,7 @@ export default function App() {
         <Route path="requests/:id"     element={<RequestDetailPage />} />
         <Route path="requests/:id/edit" element={<Guard roles={['sales','admin']}><EditRequestPage /></Guard>} />
         <Route path="deliveries" element={<Guard roles={['storekeeper','technical','admin']}><DeliveryListPage /></Guard>} />
-        <Route path="returns" element={<Guard roles={['storekeeper','sales','admin']}><ReturnsPage /></Guard>} />
+        <Route path="returns" element={<Guard roles={['storekeeper','sales','admin', 'technical']}><ReturnsPage /></Guard>} />
         <Route path="returns/:id" element={<Guard roles={['storekeeper','sales','admin','technical']}><ReturnsPage /></Guard>} />
       </Route>
     </Routes>

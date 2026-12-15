@@ -108,7 +108,7 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="fade-up space-y-5 mt-5">
+    <div className="fade-up space-y-5 mt-5 px-2">
       <PageHeader
         title="User Management"
         subtitle={`${users.length} total users`}

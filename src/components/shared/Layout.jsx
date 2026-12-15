@@ -47,7 +47,7 @@ const NAV = [
     icon: Truck,
     roles: ['admin', 'storekeeper', 'technical'],
   },
-  { to: '/returns', label: 'Loan & Return Board', icon: Wrench, roles: ['admin', 'storekeeper', 'sales'] },
+  { to: '/returns', label: 'Loan & Return Board', icon: Wrench, roles: ['admin', 'storekeeper', 'sales', 'technical'] },
 ]
 
 const ROLE_COLOR = {
