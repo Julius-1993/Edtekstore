@@ -33,7 +33,7 @@ export default function UsersPage() {
     setLoading(true)
     try {
       const res = await api.get('/auth/users')
-      setUsers(res.data.users)
+      setUsers(Array.isArray(res.data.users) ? res.data.users : [])
     } catch (e) { toast.error('Failed to load users') }
     finally { setLoading(false) }
   }, [])
@@ -76,17 +76,26 @@ export default function UsersPage() {
     setSaving(true)
     try {
       await api.delete(`/auth/users/${selected._id}`)
-      toast.success('User deleted'); setDeleteModal(false); fetchUsers()
+      toast.success('User deleted'); setDeleteModal(false); setSelected(null); await fetchUsers()
     } catch (err) { toast.error(err.response?.data?.message || 'Failed') }
     finally { setSaving(false) }
   }
 
   const handleFlag = async () => {
+    if (!selected) return
+    const isFlagged = !selected.isFlagged
+    if (isFlagged && !flagReason.trim()) {
+      toast.error('Please enter a reason for flagging this user')
+      return
+    }
     setSaving(true)
     try {
-      const res = await api.put(`/auth/users/${selected._id}/flag`, { reason:flagReason })
-      toast.success(res.data.message); setFlagModal(false); fetchUsers()
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed') }
+      const res = await api.put(`/auth/users/${selected._id}/flag`, { isFlagged, reason: flagReason.trim() })
+      toast.success(res.data.message || (isFlagged ? 'User flagged' : 'User unflagged'))
+      setFlagModal(false)
+      setSelected(null)
+      await fetchUsers()
+    } catch (err) { toast.error(err.response?.data?.message || 'Unable to update user flag') }
     finally { setSaving(false) }
   }
 
@@ -108,7 +117,7 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="fade-up space-y-5 mt-5 px-2">
+    <div className="fade-up space-y-5 my-5 px-0 sm:px-2 md:px-4 lg:px-6 py-0">
       <PageHeader
         title="User Management"
         subtitle={`${users.length} total users`}
@@ -206,7 +215,7 @@ export default function UsersPage() {
       {/* ── CREATE MODAL ── */}
       {createModal && (
         <Modal title="Create New User" onClose={() => setCreateModal(false)}>
-          <form onSubmit={handleCreate} className="space-y-4">
+          <form onSubmit={handleCreate} className="space-y-4 px-3">
             <div className="grid sm:grid-cols-2 gap-4">
               <div><label className="field-label">Full Name *</label>
                 <input className="input input-bordered w-full bg-white text-sm" value={form.name} onChange={e => setForm(p=>({...p,name:e.target.value}))} required /></div>
@@ -237,7 +246,7 @@ export default function UsersPage() {
       {/* ── EDIT MODAL ── */}
       {editModal && selected && (
         <Modal title={`Edit — ${selected.name}`} onClose={() => setEditModal(false)}>
-          <form onSubmit={handleEdit} className="space-y-4">
+          <form onSubmit={handleEdit} className="space-y-4 px-3">
             <div className="grid sm:grid-cols-2 gap-4">
               <div><label className="field-label">Full Name</label>
                 <input className="input input-bordered w-full bg-white text-sm" value={form.name} onChange={e => setForm(p=>({...p,name:e.target.value}))} required /></div>
@@ -259,6 +268,44 @@ export default function UsersPage() {
               <button type="button" onClick={() => setEditModal(false)} className="btn btn-ghost flex-1">Cancel</button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {flagModal && selected && (
+        <Modal title={selected.isFlagged ? `Unflag — ${selected.name}` : `Flag — ${selected.name}`} onClose={() => setFlagModal(false)}>
+          <div className="space-y-4 px-3">
+            {selected.isFlagged ? (
+              <p className="text-sm text-slate-600">This will remove the flag from <strong>{selected.name}</strong>. The account's active/inactive status will remain unchanged.</p>
+            ) : (
+              <>
+                <p className="text-sm text-slate-600">Flagging this user blocks them from signing in. Add a reason for the audit log.</p>
+                <div>
+                  <label className="field-label">Reason for flagging *</label>
+                  <textarea className="textarea textarea-bordered w-full bg-white text-sm" rows={3} value={flagReason} onChange={e => setFlagReason(e.target.value)} placeholder="Enter the reason for flagging this account..." required />
+                </div>
+              </>
+            )}
+            <div className="flex gap-3 pt-2">
+              <button type="button" disabled={saving || (!selected.isFlagged && !flagReason.trim())} onClick={handleFlag} className="btn btn-warning flex-1">
+                {saving ? <span className="loading loading-spinner loading-sm" /> : selected.isFlagged ? 'Remove Flag' : 'Flag User'}
+              </button>
+              <button type="button" onClick={() => setFlagModal(false)} className="btn btn-ghost flex-1">Cancel</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {deleteModal && selected && (
+        <Modal title="Delete User" onClose={() => setDeleteModal(false)}>
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">Are you sure you want to permanently delete <strong>{selected.name}</strong> ({selected.email})? This action cannot be undone.</p>
+            <div className="flex gap-3 pt-2">
+              <button type="button" disabled={saving} onClick={handleDelete} className="btn btn-error text-white flex-1">
+                {saving ? <span className="loading loading-spinner loading-sm" /> : 'Yes, Delete User'}
+              </button>
+              <button type="button" onClick={() => setDeleteModal(false)} className="btn btn-ghost flex-1">Cancel</button>
+            </div>
+          </div>
         </Modal>
       )}
 

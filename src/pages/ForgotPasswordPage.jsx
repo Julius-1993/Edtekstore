@@ -3,26 +3,22 @@ import { Link, useParams, useNavigate } from 'react-router-dom'
 import { EdtekLogo } from '../components/shared'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
+import api from '../utils/api'
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
-  const API = import.meta.env.VITE_API_URL || 'https://edtekstorebackend.onrender.com'
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
     try {
-      const res = await fetch(`${API}/api/auth/forgot-password`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      })
-      const data = await res.json()
-      if (data.success) setSent(true)
-      else toast.error(data.message || 'Something went wrong')
-    } catch { toast.error('Failed to send reset email') }
+      const res = await api.post('/auth/forgot-password', { email: email.trim().toLowerCase() })
+      if (res.data?.success) setSent(true)
+      else toast.error(res.data?.message || 'Something went wrong')
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed to send reset email. Check the server connection and email settings.') }
     finally { setLoading(false) }
   }
 
@@ -82,21 +78,16 @@ export function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
-  const API = import.meta.env.VITE_API_URL || 'https://edtekstorebackend.onrender.com'
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (password !== confirm) { toast.error('Passwords do not match'); return }
     setLoading(true)
     try {
-      const res = await fetch(`${API}/api/auth/reset-password/${token}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
-      })
-      const data = await res.json()
-      if (data.success) { toast.success('Password reset! Please sign in.'); navigate('/login') }
-      else toast.error(data.message || 'Reset failed')
-    } catch { toast.error('Something went wrong') }
+      const res = await api.post(`/auth/reset-password/${token}`, { password })
+      if (res.data?.success) { toast.success('Password reset! Please sign in.'); navigate('/login') }
+      else toast.error(res.data?.message || 'Reset failed')
+    } catch (err) { toast.error(err.response?.data?.message || 'Reset failed. Please request a new link.') }
     finally { setLoading(false) }
   }
 

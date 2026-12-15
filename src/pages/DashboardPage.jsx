@@ -45,7 +45,7 @@ export default function DashboardPage() {
   const s = stats || {}
 
   return (
-    <div className="fade-up space-x-6 px-6">
+    <div className="fade-up space-x-6 px-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title">Dashboard</h1>
@@ -89,7 +89,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Repair tracking */}
-      {['admin','storekeeper','sales'].includes(user?.role) && <div>
+      {['admin','storekeeper','sales', 'technical'].includes(user?.role) && <div>
         <div className="flex items-center justify-between mb-3"><p className="section-label mb-0">Repairs & Returns</p><Link to="/returns" className="text-xs font-semibold text-blue-700">Open Return Board →</Link></div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <StatCard icon={Wrench} label="Total Returns for Repair" value={s.repairs?.total} color="#7c3aed" bg="rgba(124,58,237,0.1)" />

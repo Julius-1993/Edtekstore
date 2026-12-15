@@ -45,7 +45,7 @@ export default function DeliveryListPage() {
   const completed = requests.filter(r => r.status === 'completed').length
 
   return (
-    <div className="fade-up space-y-5 px-3">
+    <div className="fade-up space-y-5 px-0 sm:px-2 md:px-4 lg:px-6 py-2">
       <PageHeader title="Deliveries" subtitle="Track outgoing goods and delivery confirmations" />
 
       {/* Stats */}
@@ -84,7 +84,7 @@ export default function DeliveryListPage() {
           <table className="table w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                <th className="th">Request #</th>
+                <th className="th">Request ID</th>
                 <th className="th">Organization</th>
                 <th className="th">Department</th>
                 <th className="th">Items</th>
