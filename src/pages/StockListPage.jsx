@@ -50,7 +50,7 @@ export default function StockListPage() {
   }
 
   return (
-    <div className="fade-up space-y-5">
+    <div className="fade-up space-y-5 px-2">
       <PageHeader
         title="Inventory"
         subtitle={`${total} items total`}

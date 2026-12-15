@@ -23,7 +23,7 @@ export function StockDetailPage() {
   const canEdit = ['storekeeper', 'admin'].includes(user?.role)
 
   return (
-    <div className="fade-up max-w-4xl space-y-5">
+    <div className="fade-up max-w-4xl space-y-5 px-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link to="/stock" className="btn btn-ghost btn-sm gap-2 text-sm"><ArrowLeft className="w-4 h-4" /> Back</Link>

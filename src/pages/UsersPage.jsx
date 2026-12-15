@@ -23,12 +23,10 @@ export default function UsersPage() {
   const [editModal, setEditModal]       = useState(false)
   const [deleteModal, setDeleteModal]   = useState(false)
   const [flagModal, setFlagModal]       = useState(false)
-  const [pwdModal, setPwdModal]         = useState(false)
   const [activityModal, setActivityModal] = useState(false)
 
   const [form, setForm]         = useState(initForm)
   const [flagReason, setFlagReason] = useState('')
-  const [newPwd, setNewPwd]     = useState('')
   const [saving, setSaving]     = useState(false)
 
   const fetchUsers = useCallback(async () => {
@@ -52,7 +50,6 @@ export default function UsersPage() {
   const openEdit = (u) => { setSelected(u); setForm({ name:u.name, email:u.email, password:'', role:u.role, department:u.department||'', phone:u.phone||'' }); setEditModal(true) }
   const openDelete = (u) => { setSelected(u); setDeleteModal(true) }
   const openFlag = (u) => { setSelected(u); setFlagReason(''); setFlagModal(true) }
-  const openPwd = (u) => { setSelected(u); setNewPwd(''); setPwdModal(true) }
   const openActivity = (u) => { setSelected(u); setActivityModal(true) }
 
   const handleCreate = async (e) => {
@@ -93,19 +90,12 @@ export default function UsersPage() {
     finally { setSaving(false) }
   }
 
-  const handlePwd = async (e) => {
-    e.preventDefault(); setSaving(true)
-    try {
-      await api.put(`/auth/users/${selected._id}/reset-password`, { newPassword:newPwd })
-      toast.success('Password reset & email sent'); setPwdModal(false)
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed') }
-    finally { setSaving(false) }
-  }
+  const handleAdminResetLink = async (u) => { try { await api.put(`/auth/users/${u._id}/reset-password`, {}); toast.success('Secure 72-hour reset link sent by email') } catch (err) { toast.error(err.response?.data?.message || 'Failed to send reset link') } }
 
   const handleResendReset = async (u) => {
     try {
       await api.post(`/auth/users/${u._id}/resend-reset`)
-      toast.success('Reset link resent (valid 24h)')
+      toast.success('Secure reset link sent (valid 72h)')
     } catch (err) { toast.error(err.response?.data?.message || 'Failed to resend') }
   }
 
@@ -195,8 +185,8 @@ export default function UsersPage() {
                     <div className="flex items-center gap-1 flex-wrap">
                       <button onClick={() => openActivity(u)} title="View Activity" className="btn btn-ghost btn-xs p-1"><Eye className="w-3.5 h-3.5 text-slate-400" /></button>
                       <button onClick={() => openEdit(u)} title="Edit" className="btn btn-ghost btn-xs p-1"><Pencil className="w-3.5 h-3.5 text-blue-500" /></button>
-                      <button onClick={() => openPwd(u)} title="Reset Password" className="btn btn-ghost btn-xs p-1"><Key className="w-3.5 h-3.5 text-amber-500" /></button>
-                      <button onClick={() => handleResendReset(u)} title="Resend Reset Link (24h)" className="btn btn-ghost btn-xs p-1"><Send className="w-3.5 h-3.5 text-indigo-500" /></button>
+                      <button onClick={() => handleAdminResetLink(u)} title="Reset Password" className="btn btn-ghost btn-xs p-1"><Key className="w-3.5 h-3.5 text-amber-500" /></button>
+                      <button onClick={() => handleResendReset(u)} title="Send password reset link (72h)" className="btn btn-ghost btn-xs p-1"><Send className="w-3.5 h-3.5 text-indigo-500" /></button>
                       <button onClick={() => openFlag(u)} title={u.isFlagged ? 'Unflag' : 'Flag'} className="btn btn-ghost btn-xs p-1">
                         {u.isFlagged ? <ShieldCheck className="w-3.5 h-3.5 text-green-500" /> : <Flag className="w-3.5 h-3.5 text-orange-500" />}
                       </button>
@@ -272,72 +262,6 @@ export default function UsersPage() {
         </Modal>
       )}
 
-      {/* ── RESET PASSWORD MODAL ── */}
-      {pwdModal && selected && (
-        <Modal title={`Reset Password — ${selected.name}`} onClose={() => setPwdModal(false)}>
-          <form onSubmit={handlePwd} className="space-y-4">
-            <p className="text-sm text-slate-500">Enter a new password. The user will be notified by email.</p>
-            <div><label className="field-label">New Password *</label>
-              <input type="password" className="input input-bordered w-full bg-white text-sm" placeholder="Min. 6 characters"
-                value={newPwd} onChange={e => setNewPwd(e.target.value)} minLength={6} required /></div>
-            <div className="flex gap-3">
-              <button type="submit" disabled={saving} className="btn btn-warning text-white flex-1">
-                {saving ? <span className="loading loading-spinner loading-sm" /> : 'Reset Password'}
-              </button>
-              <button type="button" onClick={() => setPwdModal(false)} className="btn btn-ghost flex-1">Cancel</button>
-            </div>
-          </form>
-        </Modal>
-      )}
-
-      {/* ── FLAG MODAL ── */}
-      {flagModal && selected && (
-        <Modal title={selected.isFlagged ? `Unflag — ${selected.name}` : `Flag — ${selected.name}`} onClose={() => setFlagModal(false)}>
-          <div className="space-y-4">
-            {selected.isFlagged ? (
-              <div className="p-3 rounded-xl bg-green-50 border border-green-200">
-                <p className="text-sm text-green-700">This user is currently flagged. Unflagging will restore access.</p>
-                {selected.flagReason && <p className="text-xs text-green-600 mt-1"><strong>Flag reason:</strong> {selected.flagReason}</p>}
-              </div>
-            ) : (
-              <>
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200">
-                  <p className="text-sm text-red-700">Flagging this user will deactivate their account immediately.</p>
-                </div>
-                <div><label className="field-label">Reason for flagging</label>
-                  <textarea className="textarea textarea-bordered w-full bg-white text-sm" rows={3} placeholder="e.g. Left the company, suspicious activity..."
-                    value={flagReason} onChange={e => setFlagReason(e.target.value)} /></div>
-              </>
-            )}
-            <div className="flex gap-3">
-              <button onClick={handleFlag} disabled={saving}
-                className={`btn flex-1 text-white ${selected.isFlagged ? 'btn-success' : 'btn-error'}`}>
-                {saving ? <span className="loading loading-spinner loading-sm" /> : selected.isFlagged ? 'Unflag User' : 'Flag User'}
-              </button>
-              <button onClick={() => setFlagModal(false)} className="btn btn-ghost flex-1">Cancel</button>
-            </div>
-          </div>
-        </Modal>
-      )}
-
-      {/* ── DELETE MODAL ── */}
-      {deleteModal && selected && (
-        <Modal title={`Delete — ${selected.name}`} onClose={() => setDeleteModal(false)}>
-          <div className="space-y-4">
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200">
-              <p className="text-sm text-red-700">This action is <strong>permanent</strong>. All data associated with this user cannot be recovered.</p>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={handleDelete} disabled={saving} className="btn btn-error flex-1 text-white">
-                {saving ? <span className="loading loading-spinner loading-sm" /> : 'Delete Permanently'}
-              </button>
-              <button onClick={() => setDeleteModal(false)} className="btn btn-ghost flex-1">Cancel</button>
-            </div>
-          </div>
-        </Modal>
-      )}
-
-      {/* ── ACTIVITY LOG MODAL ── */}
       {activityModal && selected && (
         <Modal title={`Activity — ${selected.name}`} onClose={() => setActivityModal(false)} wide>
           <div className="space-y-2 max-h-80 overflow-y-auto">

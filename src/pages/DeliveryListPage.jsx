@@ -45,7 +45,7 @@ export default function DeliveryListPage() {
   const completed = requests.filter(r => r.status === 'completed').length
 
   return (
-    <div className="fade-up space-y-5">
+    <div className="fade-up space-y-5 px-3">
       <PageHeader title="Deliveries" subtitle="Track outgoing goods and delivery confirmations" />
 
       {/* Stats */}

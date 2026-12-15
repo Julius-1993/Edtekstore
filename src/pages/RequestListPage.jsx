@@ -14,6 +14,12 @@ export default function RequestListPage() {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('')
+  const [search, setSearch] = useState('')
+  const [organization, setOrganization] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [sortOrder, setSortOrder] = useState('desc')
+  const [sortBy, setSortBy] = useState('createdAt')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [total, setTotal] = useState(0)
@@ -49,14 +55,14 @@ export default function RequestListPage() {
   const fetchRequests = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get('/requests', { params: { status: statusFilter, page, limit: 15 } })
+      const res = await api.get('/requests', { params: { status: statusFilter, page, limit: 15, q: search, organization, from, to, sortBy, sortOrder } })
       setRequests(res.data.requests)
       setTotalPages(res.data.pages)
       setTotal(res.data.total)
       setSelected([])
     } catch (e) { console.error(e) }
     finally { setLoading(false) }
-  }, [statusFilter, page])
+  }, [statusFilter, page, search, organization, from, to, sortBy, sortOrder])
 
   useEffect(() => { fetchRequests() }, [fetchRequests])
 
@@ -78,11 +84,19 @@ export default function RequestListPage() {
   }
 
   return (
-    <div className="fade-up space-y-5">
+    <div className="fade-up space-y-5 px-2">
       <PageHeader title="Requests" subtitle={`${total} total`}
         action={canCreate && (
           <Link to="/requests/create" className="btn btn-primary text-white gap-2 text-sm"><Plus className="w-4 h-4" /> New Request</Link>
         )} />
+
+      {user?.role === 'admin' && <div className="card-pad grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <input className="input input-bordered bg-white" placeholder="Order ID / customer / org" value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} />
+        <input className="input input-bordered bg-white" placeholder="School / Company" value={organization} onChange={e=>{setOrganization(e.target.value);setPage(1)}} />
+        <label className="text-xs text-slate-500">From<input type="date" className="input input-bordered bg-white w-full" value={from} onChange={e=>{setFrom(e.target.value);setPage(1)}} /></label>
+        <label className="text-xs text-slate-500">To<input type="date" className="input input-bordered bg-white w-full" value={to} onChange={e=>{setTo(e.target.value);setPage(1)}} /></label>
+        <div className="flex gap-4"><select className="select select-bordered bg-white min-w-0 flex-1" value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="createdAt">Date</option><option value="requestNumber">Order ID</option><option value="toOrganization">School / Company</option><option value="status">Status</option></select><select className="select select-bordered bg-white min-w-0 flex-1" value={sortOrder} onChange={e=>setSortOrder(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></div>
+      </div>}
 
       {/* Status tabs */}
       <div className="flex gap-2 flex-wrap">

@@ -39,7 +39,7 @@ export default function AddStockPage() {
   }
 
   return (
-    <div className="fade-up max-w-3xl">
+    <div className="fade-up max-w-3xl px-2">
       <div className="flex items-center gap-3 mb-6">
         <Link to="/stock" className="btn btn-ghost btn-sm gap-2 text-sm"><ArrowLeft className="w-4 h-4" /> Back</Link>
         <div>

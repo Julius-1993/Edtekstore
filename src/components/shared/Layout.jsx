@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Truck,
   Users,
+  Wrench,
   LogOut,
   User,
   Menu,
@@ -46,6 +47,7 @@ const NAV = [
     icon: Truck,
     roles: ['admin', 'storekeeper', 'technical'],
   },
+  { to: '/returns', label: 'Loan & Return Board', icon: Wrench, roles: ['admin', 'storekeeper', 'sales'] },
 ]
 
 const ROLE_COLOR = {

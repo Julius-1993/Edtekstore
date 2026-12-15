@@ -9,7 +9,7 @@ export function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
-  const API = import.meta.env.VITE_API_URL
+  const API = import.meta.env.VITE_API_URL || 'https://edtekstorebackend.onrender.com'
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -82,7 +82,7 @@ export function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
-  const API = import.meta.env.VITE_API_URL
+  const API = import.meta.env.VITE_API_URL || 'https://edtekstorebackend.onrender.com'
 
   const handleSubmit = async (e) => {
     e.preventDefault()

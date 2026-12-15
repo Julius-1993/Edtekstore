@@ -129,7 +129,7 @@ export default function RequestDetailPage() {
   const swBadge = (s) => ({ 'Activated': 'sw-activated', 'Non Activated': 'sw-non-activated', 'Nil': 'sw-nil' })[s] || 'sw-nil'
 
   return (
-    <div className="fade-up max-w-5xl space-y-5">
+    <div className="fade-up max-w-5xl space-y-5 px-2">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

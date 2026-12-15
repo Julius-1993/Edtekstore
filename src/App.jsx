@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { LoadingSpinner } from './components/shared'
 import Layout from './components/shared/Layout'
@@ -19,11 +19,14 @@ import ConfirmDeliveryPage from './pages/ConfirmDeliveryPage'
 import UsersPage from './pages/UsersPage'
 import WaybillPage from './pages/WaybillPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
+import ReturnsPage from './pages/ReturnsPage'
 
 const Guard = ({ children, roles }) => {
-  const { user, loading } = useAuth()
+  const { user, loading, mustResetPassword } = useAuth()
+  const location = useLocation()
   if (loading) return <LoadingSpinner fullPage />
   if (!user) return <Navigate to="/login" replace />
+  if (mustResetPassword && location.pathname !== '/change-password') return <Navigate to="/change-password" replace />
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
   return children
 }
@@ -52,6 +55,8 @@ export default function App() {
         <Route path="requests/:id"     element={<RequestDetailPage />} />
         <Route path="requests/:id/edit" element={<Guard roles={['sales','admin']}><EditRequestPage /></Guard>} />
         <Route path="deliveries" element={<Guard roles={['storekeeper','technical','admin']}><DeliveryListPage /></Guard>} />
+        <Route path="returns" element={<Guard roles={['storekeeper','sales','admin']}><ReturnsPage /></Guard>} />
+        <Route path="returns/:id" element={<Guard roles={['storekeeper','sales','admin','technical']}><ReturnsPage /></Guard>} />
       </Route>
     </Routes>
   )
