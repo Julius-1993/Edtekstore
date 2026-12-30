@@ -14,7 +14,7 @@ const COLORS = ['#2563eb', '#0d9488', '#8b5cf6', '#f59e0b', '#e11d48', '#64748b'
 const CATEGORY_ICONS = { teklite: Monitor, tekboost: Monitor, tekpremium: Monitor, ops: Cpu, camera: Camera, board_stand: Package, accessory: Package, other: Package }
 const safeDate = value => { const d = value ? new Date(value) : null; return d && !Number.isNaN(d.getTime()) ? d : null }
 const quantityOf = item => Number(item?.quantityApproved ?? item?.quantityRequested ?? item?.quantity ?? 0) || 0
-const isIssueResolved = r => Boolean(r.missingItemsEmailConfirmedAt)
+const isIssueResolved = r => Boolean(r.missingItemsConfirmedAt)
 
 function StatCard({ icon: Icon, label, value, tone = 'blue', hint, to }) {
   const tones = {

@@ -151,7 +151,7 @@ export default function RequestDetailPage() {
   // Missing-item completion is deliberately fail-closed. These timestamps must
   // be written by the backend only after dispatch and receiver email confirmation.
   const missingDispatchAt = request.missingItemsDispatchedAt
-  const missingReceiverConfirmedAt = request.missingItemsEmailConfirmedAt
+  const missingReceiverConfirmedAt = request.missingItemsConfirmedAt
   const hasMissingItemsIssue = Boolean(request.missingItemsNote?.trim())
   const missingItemsReady = !hasMissingItemsIssue || Boolean(missingDispatchAt && missingReceiverConfirmedAt)
   const canCompleteOrder = request.status === 'confirmed' && missingItemsReady
@@ -409,7 +409,7 @@ export default function RequestDetailPage() {
                 <p className="text-xs font-bold" style={{ color: missingItemsReady ? '#166534' : '#9a3412' }}>Customer reported missing items</p>
                 <p className="text-xs text-slate-600">{request.missingItemsNote}</p>
                 <div className="flex items-center gap-2 text-xs"><span className={`w-2 h-2 rounded-full ${missingDispatchAt ? 'bg-green-500' : 'bg-amber-500'}`} /><span className="text-slate-600">Missing items dispatched: <strong>{missingDispatchAt ? fmtDateTime(missingDispatchAt) : 'Not verified'}</strong></span></div>
-                <div className="flex items-center gap-2 text-xs"><span className={`w-2 h-2 rounded-full ${missingReceiverConfirmedAt ? 'bg-green-500' : 'bg-amber-500'}`} /><span className="text-slate-600">Receiver email confirmation: <strong>{missingReceiverConfirmedAt ? `${fmtDateTime(missingReceiverConfirmedAt)}${request.missingItemsEmailConfirmedBy ? ` · ${request.missingItemsEmailConfirmedBy}` : ''}` : 'Not received'}</strong></span></div>
+                <div className="flex items-center gap-2 text-xs"><span className={`w-2 h-2 rounded-full ${missingReceiverConfirmedAt ? 'bg-green-500' : 'bg-amber-500'}`} /><span className="text-slate-600">Receiver email confirmation: <strong>{missingReceiverConfirmedAt ? `${fmtDateTime(missingReceiverConfirmedAt)}${request.missingItemsConfirmedBy ? ` · ${request.missingItemsConfirmedBy}` : ''}` : 'Not received'}</strong></span></div>
                 {!missingItemsReady && <p className="text-xs font-medium text-amber-800">Completion is locked until both milestones are recorded by the backend.</p>}
               </div>}
               <button onClick={() => doAction('complete', {}, 'Marked as completed!')} disabled={actionLoading || !canCompleteOrder} className="btn btn-primary btn-sm text-white w-full disabled:opacity-50 disabled:cursor-not-allowed">
