@@ -5,6 +5,8 @@ import { EdtekLogo } from '../components/shared'
 import { CheckCircle, XCircle, Loader, Laptop } from 'lucide-react'
 import toast from 'react-hot-toast'
 
+const API_BASE = import.meta.env.VITE_API_URL || 'https://edtekstorebackend.onrender.com'
+
 // MOVED OUTSIDE COMPONENT TO PREVENT REMOUNTING
 const Wrapper = ({ children }) => (
   <div className="min-h-screen py-10 px-4" style={{ background: '#f1f5f9' }}>
@@ -95,7 +97,7 @@ export default function ConfirmDeliveryPage() {
   useEffect(() => {
     const fetchRequest = async () => {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/deliveries/confirm/${token}`)
+        const response = await fetch(`${API_BASE}/api/deliveries/confirm/${token}`)
         const data = await response.json()
 
         if (!data.success) {
@@ -132,11 +134,15 @@ export default function ConfirmDeliveryPage() {
       toast.error('Please enter your name')
       return
     }
+    if (hasMissing && !missingNote.trim()) {
+      toast.error('Please describe the missing or incomplete items')
+      return
+    }
 
     setSubmitting(true)
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/deliveries/confirm/${token}`, {
+      const response = await fetch(`${API_BASE}/api/deliveries/confirm/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -246,16 +252,16 @@ export default function ConfirmDeliveryPage() {
             <CheckCircle className="w-10 h-10 text-green-600" />
           </div>
           <div>
-            <h2 className="text-2xl font-bold mb-2 text-green-700">Delivery Confirmed!</h2>
-            <p style={{ color: '#475569' }}>Thank you for confirming receipt of goods.</p>
-            <p className="text-sm mt-1" style={{ color: '#64748b' }}>The store has been notified of the successful delivery.</p>
+            <h2 className={`text-2xl font-bold mb-2 ${hasMissing ? 'text-amber-700' : 'text-green-700'}`}>{hasMissing ? 'Missing Items Report Submitted' : 'Delivery Confirmed!'}</h2>
+            <p style={{ color: '#475569' }}>{hasMissing ? 'Thank you for reporting the incomplete delivery.' : 'Thank you for confirming receipt of goods.'}</p>
+            <p className="text-sm mt-1" style={{ color: '#64748b' }}>{hasMissing ? 'The store team has been notified and will arrange the outstanding items. You will receive another confirmation request after they are sent.' : 'The store has been notified of the successful delivery.'}</p>
           </div>
-          <div className="mt-2 p-4 rounded-xl text-left w-full" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-            <p className="text-sm font-semibold text-green-700 mb-1">Request #{request?.requestNumber}</p>
-            <p className="text-xs text-green-600">Organization: {request?.toOrganization}</p>
-            <p className="text-xs text-green-600">Confirmed at: {fmtDateTime(new Date())}</p>
+          <div className="mt-2 p-4 rounded-xl text-left w-full" style={{ background: hasMissing ? '#fffbeb' : '#f0fdf4', border: `1px solid ${hasMissing ? '#fde68a' : '#bbf7d0'}` }}>
+            <p className={`text-sm font-semibold mb-1 ${hasMissing ? 'text-amber-800' : 'text-green-700'}`}>Request #{request?.requestNumber}</p>
+            <p className={`text-xs ${hasMissing ? 'text-amber-700' : 'text-green-600'}`}>Organization: {request?.toOrganization}</p>
+            <p className={`text-xs ${hasMissing ? 'text-amber-700' : 'text-green-600'}`}>Submitted at: {fmtDateTime(new Date())}</p>
             {hasMissing && missingNote && (
-              <p className="text-xs text-red-600 mt-1">Missing items noted: {missingNote}</p>
+              <p className="text-xs text-amber-800 mt-2">Outstanding items: {missingNote}</p>
             )}
           </div>
           {hasSoftware && (
@@ -361,11 +367,12 @@ export default function ConfirmDeliveryPage() {
             <input type="checkbox" className="checkbox checkbox-warning checkbox-sm" checked={hasMissing} onChange={(e) => setHasMissing(e.target.checked)} />
             <span className="text-sm font-semibold text-orange-700">⚠ Some items are missing or incomplete</span>
           </label>
-          {hasMissing && (
-            <textarea className="textarea textarea-bordered w-full bg-white text-sm mt-3" rows={2}
-              placeholder="Describe which items are missing or damaged..."
-              value={missingNote} onChange={(e) => setMissingNote(e.target.value)} />
-          )}
+          {hasMissing && <>
+            <textarea className="textarea textarea-bordered w-full bg-white text-sm mt-3" rows={3}
+              placeholder="List the missing items, quantities, or damaged items..."
+              value={missingNote} onChange={(e) => setMissingNote(e.target.value)} required />
+            <p className="text-xs text-orange-800 mt-2">Your report will be sent to the store team for follow-up. The order will remain open until the missing items are dispatched and you confirm their receipt by email.</p>
+          </>}
         </div>
 
         {/* Form */}
@@ -383,7 +390,7 @@ export default function ConfirmDeliveryPage() {
                 placeholder="Any notes about the delivery..." value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
             <button type="submit" disabled={submitting} className="btn w-full text-white gap-2 text-base font-semibold" style={{ background: '#020c1b', border: 'none' }}>
-              {submitting ? <span className="loading loading-spinner loading-sm" /> : (<><CheckCircle className="w-5 h-5" /> Confirm Successful Delivery</>)}
+              {submitting ? <span className="loading loading-spinner loading-sm" /> : (<><CheckCircle className="w-5 h-5" /> {hasMissing ? 'Submit Missing Items Report' : 'Confirm Successful Delivery'}</>)}
             </button>
           </div>
         </div>

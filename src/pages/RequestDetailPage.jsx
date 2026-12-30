@@ -33,6 +33,8 @@ export default function RequestDetailPage() {
   const [waybillUrl, setWaybillUrl] = useState('')
   const [generatingWaybill, setGeneratingWaybill] = useState(false)
   const [showWaybillModal, setShowWaybillModal] = useState(false)
+  const [missingDispatchNotes, setMissingDispatchNotes] = useState('')
+  const [missingDispatchEmail, setMissingDispatchEmail] = useState('')
 
   useEffect(() => { fetchRequest() }, [id])
 
@@ -58,6 +60,28 @@ export default function RequestDetailPage() {
       fetchRequest()
     } catch (err) { toast.error(err.response?.data?.message || 'Action failed') }
     finally { setActionLoading(false) }
+  }
+
+
+  const handleMissingItemsDispatch = async () => {
+    if (!missingDispatchNotes.trim()) {
+      toast.error('Enter dispatch details before sending the receiver confirmation email')
+      return
+    }
+    setActionLoading(true)
+    try {
+      await api.post(`/requests/${id}/missing-items/dispatch`, {
+        dispatchNotes: missingDispatchNotes.trim(),
+        email: missingDispatchEmail.trim() || undefined
+      })
+      toast.success('Dispatch recorded and receiver confirmation email sent')
+      setMissingDispatchNotes('')
+      fetchRequest()
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not record dispatch')
+    } finally {
+      setActionLoading(false)
+    }
   }
 
   const handleResendEmail = async () => {
@@ -124,6 +148,13 @@ export default function RequestDetailPage() {
   const isOwner = request.requestedBy?._id === user?._id || user?.role === 'admin'
   const stageIdx = STAGE_ORDER.indexOf(request.status)
   const hasSoftware = request.softwareChecklist?.length > 0
+  // Missing-item completion is deliberately fail-closed. These timestamps must
+  // be written by the backend only after dispatch and receiver email confirmation.
+  const missingDispatchAt = request.missingItemsDispatchedAt
+  const missingReceiverConfirmedAt = request.missingItemsEmailConfirmedAt
+  const hasMissingItemsIssue = Boolean(request.missingItemsNote?.trim())
+  const missingItemsReady = !hasMissingItemsIssue || Boolean(missingDispatchAt && missingReceiverConfirmedAt)
+  const canCompleteOrder = request.status === 'confirmed' && missingItemsReady
 
   // Software status badge class
   const swBadge = (s) => ({ 'Activated': 'sw-activated', 'Non Activated': 'sw-non-activated', 'Nil': 'sw-nil' })[s] || 'sw-nil'
@@ -344,10 +375,48 @@ export default function RequestDetailPage() {
             </div>
           )}
 
+          {(user?.role === 'admin' || user?.role === 'storekeeper') && request.status === 'confirmed' && hasMissingItemsIssue && !missingReceiverConfirmedAt && (
+            <div className="card-pad border border-amber-200 bg-amber-50/50 space-y-3">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900">Outstanding items dispatch</h3>
+                <p className="text-xs text-slate-600 mt-1">Physically dispatch the missing items first, then record the dispatch here. The system will email the receiver a separate, one-time receipt confirmation link.</p>
+              </div>
+              <div className="rounded-lg bg-white border border-amber-100 p-3">
+                <p className="text-xs font-semibold text-amber-800 mb-1">Customer report</p>
+                <p className="text-sm text-slate-700">{request.missingItemsNote}</p>
+              </div>
+              {missingDispatchAt && <p className="text-xs text-emerald-700 font-semibold">Dispatch recorded: {fmtDateTime(missingDispatchAt)}</p>}
+              <label className="block text-xs font-semibold text-slate-600">Dispatch reference / notes
+                <textarea className="textarea textarea-bordered w-full bg-white mt-1 text-sm" rows={2} value={missingDispatchNotes} onChange={e => setMissingDispatchNotes(e.target.value)} placeholder="Waybill number, courier, tracking reference or dispatch details" />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">Receiver email (optional)
+                <input type="email" className="input input-bordered w-full bg-white mt-1 text-sm" value={missingDispatchEmail} onChange={e => setMissingDispatchEmail(e.target.value)} placeholder={request.contactEmail || request.requestedBy?.email || 'receiver@example.com'} />
+              </label>
+              <button onClick={handleMissingItemsDispatch} disabled={actionLoading || !missingDispatchNotes.trim()} className="btn btn-warning btn-sm w-full">
+                <Mail className="w-4 h-4" /> {actionLoading ? 'Sending…' : request.missingItemsEmailSentAt ? 'Re-send receipt confirmation email' : missingDispatchAt ? 'Send receipt confirmation email' : 'Record dispatch & email receiver'}
+              </button>
+              {request.missingItemsEmailSentAt && <p className="text-[11px] text-slate-500">Last confirmation email sent: {fmtDateTime(request.missingItemsEmailSentAt)}</p>}
+            </div>
+          )}
+
           {user?.role === 'admin' && request.status === 'confirmed' && (
-            <button onClick={() => doAction('complete', {}, 'Marked as completed!')} disabled={actionLoading} className="btn btn-primary btn-sm text-white w-full">
-              Mark as Completed
-            </button>
+            <div className="card-pad border border-slate-200 space-y-3">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900">Order completion check</h3>
+                <p className="text-xs text-slate-500 mt-1">An order can only be completed after recipient confirmation and resolution of any missing-item report.</p>
+              </div>
+              {hasMissingItemsIssue && <div className="rounded-xl border p-3 space-y-2" style={{ background: missingItemsReady ? '#f0fdf4' : '#fff7ed', borderColor: missingItemsReady ? '#bbf7d0' : '#fed7aa' }}>
+                <p className="text-xs font-bold" style={{ color: missingItemsReady ? '#166534' : '#9a3412' }}>Customer reported missing items</p>
+                <p className="text-xs text-slate-600">{request.missingItemsNote}</p>
+                <div className="flex items-center gap-2 text-xs"><span className={`w-2 h-2 rounded-full ${missingDispatchAt ? 'bg-green-500' : 'bg-amber-500'}`} /><span className="text-slate-600">Missing items dispatched: <strong>{missingDispatchAt ? fmtDateTime(missingDispatchAt) : 'Not verified'}</strong></span></div>
+                <div className="flex items-center gap-2 text-xs"><span className={`w-2 h-2 rounded-full ${missingReceiverConfirmedAt ? 'bg-green-500' : 'bg-amber-500'}`} /><span className="text-slate-600">Receiver email confirmation: <strong>{missingReceiverConfirmedAt ? `${fmtDateTime(missingReceiverConfirmedAt)}${request.missingItemsEmailConfirmedBy ? ` · ${request.missingItemsEmailConfirmedBy}` : ''}` : 'Not received'}</strong></span></div>
+                {!missingItemsReady && <p className="text-xs font-medium text-amber-800">Completion is locked until both milestones are recorded by the backend.</p>}
+              </div>}
+              <button onClick={() => doAction('complete', {}, 'Marked as completed!')} disabled={actionLoading || !canCompleteOrder} className="btn btn-primary btn-sm text-white w-full disabled:opacity-50 disabled:cursor-not-allowed">
+                {actionLoading ? 'Processing…' : 'Mark as Completed'}
+              </button>
+              {!missingItemsReady && <p className="text-[11px] text-amber-700">This order cannot be completed yet. Dispatch the missing items, then wait for the receiver’s email confirmation.</p>}
+            </div>
           )}
         </div>
       </div>

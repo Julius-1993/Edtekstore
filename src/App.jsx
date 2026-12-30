@@ -16,6 +16,7 @@ import EditRequestPage from './pages/EditRequestPage'
 import RequestDetailPage from './pages/RequestDetailPage'
 import DeliveryListPage from './pages/DeliveryListPage'
 import ConfirmDeliveryPage from './pages/ConfirmDeliveryPage'
+import ConfirmMissingItemsPage from './pages/ConfirmMissingItemsPage'
 import UsersPage from './pages/UsersPage'
 import WaybillPage from './pages/WaybillPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
@@ -40,6 +41,7 @@ export default function App() {
       <Route path="/forgot-password"         element={<ForgotPasswordPage />} />
       <Route path="/reset-password/:token"   element={<ResetPasswordPage />} />
       <Route path="/confirm-delivery/:token" element={<ConfirmDeliveryPage />} />
+      <Route path="/confirm-missing-items/:token" element={<ConfirmMissingItemsPage />} />
       <Route path="/waybill/:token" element={<WaybillPage />} />
       <Route path="/change-password" element={<Guard><ChangePasswordPage /></Guard>} />
 
